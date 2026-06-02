@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>附件签署 | 开发商申请系统</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#1a56a8',
+        'primary-deep': '#0f3b73',
+        'primary-light': '#2d72c4',
+        accent: '#c8993e',
+        'accent-light': '#e2bf72',
+        teal: '#1a7a7a',
+        violet: '#6c5ce7',
+        rose: '#e17055',
+        surface: '#f0f3fa',
+        'card-bg': '#ffffff',
+        'text-main': '#1f2a3e',
+        'text-sub': '#4a5a72',
+        'text-muted': '#7c8ba0',
+        'border-soft': '#e4eaf2',
+        'blue-soft': '#eef4fc',
+        'gold-soft': '#faf6ed',
+        'teal-soft': '#edf7f7',
+        'orange-soft': '#fdf4e8',
+        'violet-soft': '#f0edff',
+        'rose-soft': '#fff0eb',
+      },
+      fontFamily: {
+        sans: ['"Source Han Sans SC"', '"Noto Sans SC"', '"Microsoft YaHei"', '"PingFang SC"', 'system-ui', 'sans-serif'],
+      },
+      boxShadow: {
+        'card': '0 2px 12px rgba(20, 50, 90, 0.06), 0 0 0 1px rgba(20, 50, 90, 0.03)',
+        'card-hover': '0 10px 30px rgba(20, 50, 90, 0.1), 0 0 0 1px rgba(20, 50, 90, 0.04)',
+        'navbar': '0 2px 16px rgba(15, 40, 80, 0.08)',
+        'banner': '0 8px 32px rgba(15, 59, 115, 0.2)',
+        'glow-blue': '0 4px 20px rgba(26, 86, 168, 0.18)',
+        'glow-violet': '0 4px 20px rgba(108, 92, 231, 0.18)',
+        'glow-teal': '0 4px 20px rgba(26, 122, 122, 0.18)',
+        'glow-gold': '0 4px 20px rgba(200, 153, 62, 0.18)',
+        'glow-rose': '0 4px 20px rgba(225, 112, 85, 0.18)',
+      },
+    },
+  },
+}
+</script>
+<style>
+@layer utilities {
+  .content-auto { content-visibility: auto; }
+
+  .click-item {
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .click-item:hover {
+    opacity: 0.95;
+    transform: translateY(-2px);
+  }
+
+  /* 顶部装饰线 - 彩虹流动 */
+  .top-accent {
+    height: 3px;
+    background: linear-gradient(90deg, #6c5ce7, #1a56a8, #1a7a7a, #c8993e, #e17055, #6c5ce7);
+    background-size: 200% 100%;
+    animation: shimmer 5s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  /* 装饰圆圈动画 */
+  @keyframes float1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(12px, -18px) scale(1.04); }
+    66% { transform: translate(-8px, 8px) scale(0.96); }
+  }
+  @keyframes float2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(-16px, 12px) scale(1.06); }
+    66% { transform: translate(10px, -14px) scale(0.94); }
+  }
+  @keyframes float3 {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    50% { transform: translate(8px, -8px) rotate(180deg); }
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 0.25; transform: scale(1.12); }
+  }
+  @keyframes spin-slow {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  .deco-circle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .deco-float1 { animation: float1 8s ease-in-out infinite; }
+  .deco-float2 { animation: float2 10s ease-in-out infinite; }
+  .deco-float3 { animation: float3 12s ease-in-out infinite; }
+  .deco-pulse { animation: pulse-soft 5s ease-in-out infinite; }
+  .deco-spin { animation: spin-slow 40s linear infinite; }
+
+  /* 滚动条 */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: #cdd5e2; border-radius: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  /* 子菜单样式 */
+  .sub-nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border-bottom: 1px solid #e4eaf2;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    z-index: 100;
+    display: none;
+  }
+  .sub-nav.show { display: block; }
+  .sub-nav-inner {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 14px 32px;
+    display: flex;
+    justify-content: center;
+    gap: 48px;
+    background: linear-gradient(180deg, #f8fafd 0%, #ffffff 100%);
+    transform: translateX(55px);
+  }
+  .sub-nav-item {
+    padding: 8px 24px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #2c3e50;
+    background: #eef2f8;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .sub-nav-item:hover {
+    background: linear-gradient(135deg, #1a56a8, #2d72c4);
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(26,86,168,0.3);
+  }
+  .sub-nav-item i { margin-right: 8px; }
+  .sub-nav-item.active {
+    background: linear-gradient(135deg, #1a56a8, #2d72c4);
+    color: white;
+  }
+
+  /* 附件区域样式 */
+  .upload-area {
+    border: 2px dashed #e4eaf2;
+    border-radius: 20px;
+    padding: 28px 20px;
+    background: linear-gradient(135deg, #fafbfc, #ffffff);
+    transition: all 0.25s ease;
+    cursor: pointer;
+    text-align: center;
+  }
+  .upload-area:hover {
+    border-color: #1a56a8;
+    background: linear-gradient(135deg, #f0f5ff, #ffffff);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(26,86,168,0.1);
+  }
+  .upload-area.has-file {
+    border-color: #16a36a;
+    background: linear-gradient(135deg, #e8f7ec, #ffffff);
+  }
+  .upload-icon { font-size: 40px; margin-bottom: 12px; }
+  .upload-title { font-weight: 700; font-size: 18px; color: #1a3a60; margin-bottom: 6px; }
+  .upload-hint { font-size: 13px; color: #8ca3bb; }
+  .file-info-area {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .file-preview { color: #1a56a8; cursor: pointer; text-decoration: underline; font-size: 14px; font-weight: 500; }
+  .remove-file { color: #e74c3c; cursor: pointer; font-size: 16px; padding: 6px 12px; border-radius: 20px; }
+  .remove-file:hover { background: rgba(231,76,60,0.1); }
+  .insert-select { padding: 6px 10px; border-radius: 8px; border: 1px solid #e4eaf2; font-size: 13px; margin-left: 8px; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #1a56a8, #2d72c4);
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(26,86,168,0.3); }
+  .btn-outline {
+    background: white;
+    border: 1px solid #1a56a8;
+    color: #1a56a8;
+    padding: 10px 24px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-outline:hover:not(:disabled) { background: #eef4fc; transform: translateY(-1px); }
+  .btn-outline:disabled, .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* 表格样式 */
+  .signer-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .signer-table th {
+    text-align: center;
+    padding: 16px 12px;
+    background: linear-gradient(135deg, #f8fafc, #f0f4fa);
+    color: #475569;
+    font-weight: 600;
+    font-size: 14px;
+    border-bottom: 1px solid #eef2f8;
+  }
+  .signer-table td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #f0f4fa;
+    color: #334155;
+    font-size: 14px;
+    text-align: center;
+    vertical-align: middle;
+  }
+  .signer-table tr:hover { background: linear-gradient(90deg, #fafdff, #f0f4ff); }
+  .signer-table input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #e4eaf2;
+    border-radius: 10px;
+    font-size: 14px;
+    text-align: left;
+    transition: all 0.2s;
+  }
+  .signer-table input:focus {
+    outline: none;
+    border-color: #1a56a8;
+    box-shadow: 0 0 0 3px rgba(26,86,168,0.1);
+  }
+  .signer-table input:disabled { background: #f5f5f5; color: #999; }
+
+  .sign-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .sign-btn-onsite {
+    background: linear-gradient(135deg, #1a56a8, #2d72c4);
+    color: white;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .sign-btn-onsite:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(26,86,168,0.3); }
+  .sign-btn-sms {
+    background: linear-gradient(135deg, #16a36a, #0f8a5a);
+    color: white;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .sign-btn-sms:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(22,163,106,0.3); }
+  .sign-btn-disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .status-badge { display: inline-block; padding: 6px 14px; border-radius: 30px; font-size: 13px; font-weight: 600; }
+  .status-badge.signed { background: linear-gradient(135deg, #e6f7ec, #c8e6c9); color: #16a36a; }
+  .status-badge.unsigned { background: linear-gradient(135deg, #fff3e0, #ffe8cc); color: #e67e22; }
+
+  /* 弹窗 */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 600px;
+    max-width: 90vw;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+  }
+  .modal-header {
+    padding: 18px 24px;
+    background: linear-gradient(135deg, #f5f7fa, #eef2f8);
+    border-bottom: 1px solid #eef2f8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h3 { font-size: 18px; font-weight: 600; color: #1a3a60; }
+  .modal-close { width: 32px; height: 32px; border: none; background: none; font-size: 20px; cursor: pointer; border-radius: 8px; }
+  .modal-close:hover { background: #eef2f8; }
+  .modal-body { padding: 24px; overflow-y: auto; flex: 1; }
+  .preview-content {
+    background: #f5f7fa;
+    padding: 16px;
+    border-radius: 12px;
+    font-family: monospace;
+    font-size: 14px;
+    white-space: pre-wrap;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+}
+</style>
+</head>
+
+<body class="bg-surface font-sans text-text-main antialiased h-screen overflow-hidden relative">
+
+<!-- 动态泡泡装饰 -->
+<div class="deco-circle deco-float1 w-[280px] h-[280px] top-[5%] right-[2%] bg-gradient-to-br from-blue-200/25 to-violet-200/15" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-float2 w-[180px] h-[180px] top-[55%] left-[1%] bg-gradient-to-br from-teal-200/20 to-emerald-200/10" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-float3 w-[140px] h-[140px] top-[75%] right-[10%] bg-gradient-to-br from-amber-200/18 to-rose-200/10" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-pulse w-[70px] h-[70px] top-[20%] left-[25%] bg-gradient-to-br from-violet-300/15 to-blue-300/8" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-float2 w-[100px] h-[100px] top-[40%] right-[30%] bg-gradient-to-br from-rose-200/12 to-pink-200/8" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-spin w-[200px] h-[200px] top-[85%] right-[5%] border-2 border-dashed border-primary/8" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-spin w-[120px] h-[120px] top-[10%] left-[15%] border-2 border-dotted border-accent/8" style="position:fixed; z-index:0;"></div>
+
+<!-- 背景装饰 -->
+<div class="absolute inset-0 pointer-events-none">
+  <div class="absolute top-20 left-10 w-64 h-64 rounded-full bg-blue-soft opacity-30 blur-3xl"></div>
+  <div class="absolute bottom-20 right-10 w-80 h-80 rounded-full bg-gold-soft opacity-25 blur-3xl"></div>
+  <div class="absolute top-1/2 left-1/2 w-96 h-96 rounded-full bg-teal-soft opacity-20 blur-3xl -translate-x-1/2"></div>
+</div>
+
+<!-- 顶部装饰线 -->
+<div class="top-accent relative z-10"></div>
+
+<!-- 顶部导航 -->
+<header class="bg-white/90 backdrop-blur-sm shadow-navbar relative z-50">
+  <div class="max-w-[1600px] mx-auto px-8 h-[60px] flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-deep to-primary-light flex items-center justify-center text-white text-lg shadow-sm">🏛️</div>
+      <div>
+        <h1 class="text-base font-bold text-text-main tracking-wide leading-tight">开发商申请系统</h1>
+        <span class="text-[10px] text-text-muted tracking-wider font-medium">REAL ESTATE REGISTRATION SERVICE</span>
+      </div>
+    </div>
+
+    <nav class="flex items-center gap-2">
+      <!-- 首页 - 跳转到首页-高级风.html -->
+      <div class="nav-item click-item relative px-5 py-2 text-text-sub font-medium text-[14px] tracking-wide" data-sub="" data-nav="home" data-page="首页-高级风.html">
+        首页
+        <div class="nav-underline absolute bottom-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-primary to-accent" style="width:0"></div>
+      </div>
+      <!-- 附件合同 - 有子菜单，不直接跳转 -->
+      <div class="nav-item click-item relative px-5 py-2 text-primary font-bold text-[14px] tracking-wide" data-sub="contract-sub" data-nav="contract">
+        附件合同
+        <div class="nav-underline absolute bottom-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-primary to-accent" style="width:50%"></div>
+      </div>
+      <!-- 预告登记 -->
+      <div class="nav-item click-item relative px-5 py-2 text-text-sub font-medium text-[14px] tracking-wide" data-sub="notice-sub" data-nav="notice">
+        预告登记
+        <div class="nav-underline absolute bottom-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-primary to-accent" style="width:0"></div>
+      </div>
+      <!-- 转移登记 -->
+      <div class="nav-item click-item relative px-5 py-2 text-text-sub font-medium text-[14px] tracking-wide" data-sub="transfer-sub" data-nav="transfer">
+        转移登记
+        <div class="nav-underline absolute bottom-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-primary to-accent" style="width:0"></div>
+      </div>
+    </nav>
+
+    <div class="flex items-center gap-4">
+      <div class="click-item flex items-center gap-2 text-text-sub text-[13px] font-medium"><span class="text-lg">🔔</span><span class="hidden sm:inline">消息</span></div>
+      <div class="flex items-center gap-2 pl-3 border-l border-border-soft">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-accent-light flex items-center justify-center text-white text-xs font-bold shadow-sm">张</div>
+        <span class="text-[13px] text-text-main font-semibold">张三</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 子菜单区域 -->
+  <div id="contract-sub" class="sub-nav">
+    <div class="sub-nav-inner">
+      <!-- 附件查询 - 跳转到附件查询.html -->
+      <div class="sub-nav-item" data-page="附件查询.html"><i>🔍</i> 附件查询</div>
+      <!-- 附件签署 - 当前页面，高亮显示 -->
+      <div class="sub-nav-item active" data-page="附件签署.html"><i>✍️</i> 附件签署</div>
+    </div>
+  </div>
+  <div id="notice-sub" class="sub-nav">
+    <div class="sub-nav-inner">
+      <div class="sub-nav-item" data-page="预告登记查询.html"><i>📋</i> 预告登记查询</div>
+      <div class="sub-nav-item" data-page="预告登记申请.html"><i>📝</i> 预告登记申请</div>
+    </div>
+  </div>
+  <div id="transfer-sub" class="sub-nav">
+    <div class="sub-nav-inner">
+      <div class="sub-nav-item" data-page="转移登记查询.html"><i>🔄</i> 转移登记查询</div>
+      <div class="sub-nav-item" data-page="转移登记申请.html"><i>📑</i> 转移登记申请</div>
+    </div>
+  </div>
+</header>
+
+<!-- 主体 -->
+<main class="h-[calc(100vh-63px)] overflow-y-auto px-8 py-6 relative z-10">
+  <div class="max-w-[1400px] mx-auto">
+
+    <!-- 页面标题 -->
+    <div class="mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-1 h-8 rounded-full bg-gradient-to-b from-primary to-violet"></div>
+        <h2 class="text-2xl font-bold text-text-main">附件签署</h2>
+      </div>
+      <p class="text-[14px] text-text-muted mt-2 ml-5">上传附件 → 生成完整版合同 → 权利人签字 → 生成带签章合同</p>
+    </div>
+
+    <!-- 合同信息卡片（从URL参数读取） -->
+    <div class="bg-gradient-to-br from-white via-blue-soft/30 to-white rounded-2xl shadow-card p-4 mb-6">
+      <div class="flex items-center gap-4 flex-wrap">
+        <div class="flex items-center gap-2"><span class="text-text-sub text-sm">合同号：</span><span class="font-semibold text-primary" id="displayContractNo">HT2026002</span></div>
+        <div class="w-px h-4 bg-border-soft"></div>
+        <div class="flex items-center gap-2"><span class="text-text-sub text-sm">项目名称：</span><span class="font-semibold" id="displayProjectName">锦绣华庭</span></div>
+        <div class="w-px h-4 bg-border-soft"></div>
+        <div class="flex items-center gap-2"><span class="text-text-sub text-sm">房屋地址：</span><span class="font-semibold" id="displayAddress">高新区科技路88号锦绣华庭1幢2单元301室</span></div>
+        <div class="w-px h-4 bg-border-soft"></div>
+        <div class="flex items-center gap-2"><span class="text-text-sub text-sm">买受人：</span><span class="font-semibold" id="displayBuyer">张明、王芳</span></div>
+      </div>
+    </div>
+
+    <!-- 附件信息卡片 -->
+    <div class="bg-gradient-to-br from-white via-blue-soft/30 to-white rounded-2xl shadow-card p-6 mb-6 relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-primary/5 to-transparent rounded-full"></div>
+      <div class="relative z-10">
+        <h3 class="text-[18px] font-bold text-text-main mb-5 flex items-center gap-2">
+          <span class="w-[4px] h-5 rounded bg-gradient-to-b from-primary to-violet inline-block"></span>
+          📎 附件信息
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
+          <div class="upload-area" id="plotPlanUploadArea">
+            <div class="upload-icon">📐</div>
+            <div class="upload-title">小区平面图</div>
+            <div class="upload-hint">点击此区域上传 PDF（≤5M）</div>
+            <div id="plotPlanFileInfo" class="file-info-area" style="display:none;"></div>
+            <input type="file" id="plotPlanInput" accept=".pdf" style="display:none">
+          </div>
+          <div class="upload-area" id="housePlanUploadArea">
+            <div class="upload-icon">🏠</div>
+            <div class="upload-title">户型图</div>
+            <div class="upload-hint">点击此区域上传 PDF（≤5M）</div>
+            <div id="housePlanFileInfo" class="file-info-area" style="display:none;"></div>
+            <input type="file" id="housePlanInput" accept=".pdf" style="display:none">
+          </div>
+        </div>
+        <div class="upload-area" id="otherAttachUploadArea" style="margin-top: 8px;">
+          <div class="upload-icon">📎</div>
+          <div class="upload-title">其他附件</div>
+          <div class="upload-hint">点击此区域添加其他附件 PDF（≤5M）</div>
+          <div id="otherAttachList" class="mt-3 space-y-2"></div>
+        </div>
+        <div class="flex gap-3 mt-5 pt-2 border-t border-border-soft">
+          <button class="btn-primary" id="genFullBtn">📄 生成完整版合同</button>
+          <button class="btn-outline" id="delFullBtn" disabled>🗑️ 删除完整版合同</button>
+          <button class="btn-outline" id="previewFullBtn" disabled>👁️ 预览完整版合同</button>
+        </div>
+        <div id="fullContractStatus" class="text-sm mt-3 text-teal-600 font-medium" style="display:none;">✓ 完整版合同已生成，现在可以进行权利人签署</div>
+      </div>
+    </div>
+
+    <!-- 权利人签署卡片 -->
+    <div class="bg-gradient-to-br from-white via-teal-soft/30 to-white rounded-2xl shadow-card p-6 mb-6 relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-teal/5 to-transparent rounded-full"></div>
+      <div class="relative z-10">
+        <h3 class="text-[18px] font-bold text-text-main mb-5 flex items-center gap-2">
+          <span class="w-[4px] h-5 rounded bg-gradient-to-b from-teal to-emerald-500 inline-block"></span>
+          ✍️ 权利人签字
+        </h3>
+        <div class="overflow-x-auto">
+          <table class="signer-table min-w-[900px] w-full">
+            <thead>
+              <tr>
+                <th style="width:10%">姓名</th>
+                <th style="width:10%">证件类型</th>
+                <th style="width:18%">证件号码</th>
+                <th style="width:18%">联系电话</th>
+                <th style="width:20%">签字方式</th>
+                <th style="width:12%">签署状态</th>
+                <th style="width:12%">签署日期</th>
+              </tr>
+            </thead>
+            <tbody id="signerTableBody"></tbody>
+          </table>
+        </div>
+        <div class="flex gap-3 mt-5 pt-2 border-t border-border-soft">
+          <button class="btn-primary" id="genSignedBtn" disabled>📄 生成带签字带签章合同</button>
+          <button class="btn-outline" id="delSignedBtn" disabled>🗑️ 删除带签章合同</button>
+          <button class="btn-outline" id="previewSignedBtn" disabled>👁️ 预览带签章合同</button>
+          <button class="btn-outline" id="downloadSignedBtn" disabled>⬇️ 下载带签章合同</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="text-center py-4">
+      <span class="text-[12px] text-text-muted/60">开发商申请系统 v2.0 © 2026 天津金宇信息技术有限公司</span>
+    </div>
+
+  </div>
+</main>
+
+<!-- 预览弹窗 -->
+<div class="modal-overlay" id="previewModal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="previewTitle">合同预览</h3><button class="modal-close" onclick="closePreview()">✕</button></div>
+    <div class="modal-body"><div id="previewContent" class="preview-content"></div></div>
+  </div>
+</div>
+
+<script>
+// 页面跳转函数
+function goToPage(pageName) {
+  if (pageName) {
+    window.location.href = pageName;
+  }
+}
+
+// 获取URL参数
+function getUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    contractNo: params.get('contractNo') || 'HT2026002',
+    projectName: params.get('projectName') || '锦绣华庭',
+    area: params.get('area') || '高新区',
+    address: params.get('address') || '高新区科技路88号锦绣华庭1幢2单元301室',
+    buyer: params.get('buyer') || '张明',
+    signDate: params.get('signDate') || '2026-05-20',
+    licenseNo: params.get('licenseNo') || '2025-0012'
+  };
+}
+
+// 合同信息
+let contractParams = getUrlParams();
+let contractData = { 
+  contractNo: contractParams.contractNo, 
+  address: contractParams.address 
+};
+
+// 权利人数据 - 根据URL参数中的买受人更新
+let rightHolders = [
+  { id: 1, name: contractParams.buyer || "李明", idType: "身份证", idNo: "410***************", phone: "", signed: false, method: "onsite", signDate: "" },
+  { id: 2, name: "王芳", idType: "身份证", idNo: "410***************", phone: "", signed: false, method: "onsite", signDate: "" }
+];
+
+// 显示合同信息
+function displayContractInfo() {
+  document.getElementById('displayContractNo').innerText = contractParams.contractNo;
+  document.getElementById('displayProjectName').innerText = contractParams.projectName;
+  document.getElementById('displayAddress').innerText = contractParams.address;
+  document.getElementById('displayBuyer').innerHTML = contractParams.buyer + (rightHolders[1]?.name ? '、' + rightHolders[1].name : '');
+}
+
+// 附件数据
+let attachments = { plotPlan: null, housePlan: null, others: [] };
+let fullContractGenerated = false;
+let signedContractGenerated = false;
+let isCompleted = false;
+
+function showToast(msg) { alert(msg); }
+function canEditAttachment() { return !fullContractGenerated && !signedContractGenerated && !isCompleted; }
+function canSign() { return fullContractGenerated && !signedContractGenerated && !isCompleted; }
+
+// 更新上传区域的UI
+function updateUploadAreaUI() {
+  const canEdit = canEditAttachment();
+  
+  const plotArea = document.getElementById('plotPlanUploadArea');
+  const plotFileInfo = document.getElementById('plotPlanFileInfo');
+  if (attachments.plotPlan) {
+    plotArea.classList.add('has-file');
+    plotFileInfo.style.display = 'flex';
+    plotFileInfo.innerHTML = `<span class="file-preview" onclick="previewFile('${attachments.plotPlan.dataUrl}')">${attachments.plotPlan.name}</span><span class="remove-file" onclick="removePlot()">🗑️</span>`;
+  } else {
+    plotArea.classList.remove('has-file');
+    plotFileInfo.style.display = 'none';
+  }
+  
+  const houseArea = document.getElementById('housePlanUploadArea');
+  const houseFileInfo = document.getElementById('housePlanFileInfo');
+  if (attachments.housePlan) {
+    houseArea.classList.add('has-file');
+    houseFileInfo.style.display = 'flex';
+    houseFileInfo.innerHTML = `<span class="file-preview" onclick="previewFile('${attachments.housePlan.dataUrl}')">${attachments.housePlan.name}</span><span class="remove-file" onclick="removeHouse()">🗑️</span>`;
+  } else {
+    houseArea.classList.remove('has-file');
+    houseFileInfo.style.display = 'none';
+  }
+  
+  const otherList = document.getElementById('otherAttachList');
+  if (attachments.others.length === 0) {
+    otherList.innerHTML = '<div class="text-text-muted text-sm text-center py-3">暂无其他附件</div>';
+  } else {
+    otherList.innerHTML = attachments.others.map((att, idx) => `
+      <div class="file-info-area" style="display:flex; margin-bottom:10px;">
+        <span class="file-preview" onclick="previewFile('${att.dataUrl}')">${att.name}</span>
+        <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+          <select class="insert-select" data-idx="${idx}" onchange="changeInsertPos(${idx}, this.value)" ${!canEdit ? 'disabled' : ''}>
+            ${Array.from({length:8},(_,i)=>7+i).map(v=>`<option ${att.insertPos==v?'selected':''}>第${v}页</option>`).join('')}
+          </select>
+          <span class="remove-file" onclick="removeOther(${idx})">🗑️</span>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  if (!canEdit) {
+    plotArea.style.opacity = '0.6';
+    houseArea.style.opacity = '0.6';
+    document.getElementById('otherAttachUploadArea').style.opacity = '0.6';
+  } else {
+    plotArea.style.opacity = '1';
+    houseArea.style.opacity = '1';
+    document.getElementById('otherAttachUploadArea').style.opacity = '1';
+  }
+}
+
+function previewFile(dataUrl) { window.open(dataUrl, '_blank'); }
+function removePlot() { if(canEditAttachment()) { attachments.plotPlan = null; updateUploadAreaUI(); refreshButtons(); } }
+function removeHouse() { if(canEditAttachment()) { attachments.housePlan = null; updateUploadAreaUI(); refreshButtons(); } }
+function removeOther(idx) { if(canEditAttachment()) { attachments.others.splice(idx,1); updateUploadAreaUI(); refreshButtons(); } }
+function changeInsertPos(idx, pos) { if(canEditAttachment()) { attachments.others[idx].insertPos = parseInt(pos); updateUploadAreaUI(); } }
+
+function uploadFile(type, file, dataUrl) {
+  if (!canEditAttachment()) { showToast("完整版合同已生成，不可修改附件"); return false; }
+  if (type === 'plotPlan') { attachments.plotPlan = { name: file.name, dataUrl: dataUrl, file: file }; }
+  else if (type === 'housePlan') { attachments.housePlan = { name: file.name, dataUrl: dataUrl, file: file }; }
+  else if (type === 'other') { attachments.others.push({ name: file.name, dataUrl: dataUrl, file: file, insertPos: 7 }); }
+  updateUploadAreaUI(); refreshButtons(); return true;
+}
+
+function setupUploadArea(areaId, inputId, type) {
+  const area = document.getElementById(areaId);
+  const input = document.getElementById(inputId);
+  area.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!canEditAttachment()) { showToast("完整版合同已生成，不可修改附件"); return; }
+    input.click();
+  });
+  input.onchange = (e) => {
+    if (!canEditAttachment()) { showToast("完整版合同已生成，不可修改附件"); return; }
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf') { showToast("仅支持PDF格式"); return; }
+    if (file.size > 5 * 1024 * 1024) { showToast("文件大小不能超过5M"); return; }
+    const reader = new FileReader();
+    reader.onload = (ev) => { uploadFile(type, file, ev.target.result); input.value = ''; };
+    reader.readAsDataURL(file);
+  };
+}
+
+function setupOtherUpload() {
+  const area = document.getElementById('otherAttachUploadArea');
+  const input = document.createElement('input'); input.type = 'file'; input.accept = '.pdf'; input.style.display = 'none';
+  document.body.appendChild(input);
+  area.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!canEditAttachment()) { showToast("完整版合同已生成，不可添加附件"); return; }
+    input.click();
+  });
+  input.onchange = (e) => {
+    if (!canEditAttachment()) { showToast("完整版合同已生成，不可添加附件"); return; }
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf') { showToast("仅支持PDF"); return; }
+    if (file.size > 5*1024*1024) { showToast("文件≤5M"); return; }
+    const reader = new FileReader();
+    reader.onload = (ev) => { uploadFile('other', file, ev.target.result); input.value = ''; };
+    reader.readAsDataURL(file);
+  };
+}
+
+function renderSignerTable() {
+  const tbody = document.getElementById('signerTableBody');
+  const canSignNow = canSign();
+  const disabled = !canSignNow || isCompleted;
+  tbody.innerHTML = rightHolders.map(holder => `
+    <tr>
+      <td><span style="font-size:15px; font-weight:500;">${holder.name}</span></td>
+      <td>${holder.idType}</td>
+      <td>${holder.idNo}</td>
+      <td><input type="tel" id="phone_${holder.id}" value="${holder.phone || ''}" placeholder="请输入联系电话" style="width:100%; min-width:150px; padding:10px 12px; font-size:14px;" ${disabled ? 'disabled' : ''}></td>
+      <td><div class="sign-buttons">
+        <button class="sign-btn-onsite ${disabled || holder.signed ? 'sign-btn-disabled' : ''}" ${disabled || holder.signed ? 'disabled' : ''} onclick="signHolder(${holder.id}, 'onsite')">✍️ 现场签署</button>
+        <button class="sign-btn-sms ${disabled || holder.signed ? 'sign-btn-disabled' : ''}" ${disabled || holder.signed ? 'disabled' : ''} onclick="signHolder(${holder.id}, 'sms')">📱 短信签署</button>
+      </div></td>
+      <td><span class="status-badge ${holder.signed ? 'signed' : 'unsigned'}">${holder.signed ? '已签署' : '待签署'}</span></td>
+      <td class="text-text-muted text-xs">${holder.signed ? holder.signDate : '—'}</td>
+    </tr>
+  `).join('');
+}
+
+function signHolder(holderId, method) {
+  if (!canSign()) { showToast("请先生成完整版合同后再进行签署"); return; }
+  if (isCompleted) { showToast("业务已完结"); return; }
+  const holder = rightHolders.find(h => h.id === holderId);
+  if (!holder) return;
+  if (holder.signed) { showToast("该权利人已完成签署"); return; }
+  const phone = document.getElementById(`phone_${holder.id}`)?.value.trim();
+  if (!phone) { showToast(`请输入 ${holder.name} 的联系电话`); return; }
+  if (method === 'sms') { showToast(`短信验证码已发送至 ${phone}，模拟签署成功`); }
+  const now = new Date();
+  const signDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  holder.signed = true; holder.method = method; holder.signDate = signDate; holder.phone = phone;
+  renderSignerTable(); refreshButtons(); showToast(`${holder.name} 签署成功！`);
+}
+
+function allHoldersSigned() { return rightHolders.length > 0 && rightHolders.every(h => h.signed); }
+
+function generateFullContract() {
+  if (!attachments.plotPlan || !attachments.housePlan) { showToast("请先上传小区平面图和户型图"); return; }
+  if (attachments.others.some(o => !o.file)) { showToast("请完善其他附件文件"); return; }
+  fullContractGenerated = true;
+  document.getElementById('fullContractStatus').style.display = 'block';
+  showToast("完整版合同已生成，现在可以进行权利人签署");
+  refreshButtons(); updateUploadAreaUI(); renderSignerTable();
+}
+
+function deleteFullContract() { fullContractGenerated = false; document.getElementById('fullContractStatus').style.display = 'none'; showToast("完整版合同已删除，附件可重新编辑"); refreshButtons(); updateUploadAreaUI(); renderSignerTable(); }
+
+function generateSignedContract() {
+  if (!fullContractGenerated) { showToast("请先生成完整版合同"); return; }
+  if (!allHoldersSigned()) { showToast("请所有权利人完成签署"); return; }
+  signedContractGenerated = true; showToast("带签字签章完整版合同已生成"); refreshButtons();
+}
+
+function deleteSignedContract() {
+  signedContractGenerated = false; fullContractGenerated = false; document.getElementById('fullContractStatus').style.display = 'none';
+  rightHolders.forEach(h => { h.signed = false; h.method = "onsite"; h.signDate = ""; });
+  renderSignerTable(); showToast("已删除带签字签章合同，所有签字已作废，需要重新生成完整版合同"); refreshButtons(); updateUploadAreaUI();
+}
+
+function previewContract(withSign) {
+  let content = `【商品房买卖合同${withSign ? '(带签字签章)' : '(完整版无签章)'}】\n合同编号：${contractParams.contractNo}\n房屋地址：${contractParams.address}\n权利人：${rightHolders.map(h=>h.name).join('、')}\n附件：小区平面图、户型图、其他附件若干\n`;
+  if (withSign && allHoldersSigned()) {
+    content += `\n电子签章：每页左下角（模拟）\n电子签名：每页右下角（模拟）\n签署人信息：\n`;
+    rightHolders.forEach(h => { content += `  - ${h.name} (${h.method === 'onsite' ? '现场签署' : '短信签署'}) 签署时间：${h.signDate}\n`; });
+  }
+  document.getElementById('previewTitle').innerText = withSign ? '带签章合同预览' : '完整版合同预览';
+  document.getElementById('previewContent').innerText = content;
+  document.getElementById('previewModal').classList.add('show');
+}
+
+function downloadContract() {
+  if (!signedContractGenerated) { showToast("请先生成带签章合同"); return; }
+  const content = `【商品房买卖合同(带签字签章)】\n生成时间：${new Date().toLocaleString()}\n合同编号：${contractParams.contractNo}\n房屋地址：${contractParams.address}\n权利人：${rightHolders.map(h=>h.name).join('、')}\n签署状态：${allHoldersSigned() ? '已全部签署' : '部分签署'}\n签署详情：${rightHolders.map(h=>`${h.name}(${h.method === 'onsite' ? '现场签署' : '短信签署'})于${h.signDate}`).join('；')}`;
+  const blob = new Blob([content], {type:'text/plain'}); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `${contractParams.contractNo}_合同_带签章.txt`; a.click(); URL.revokeObjectURL(a.href); showToast("下载开始");
+}
+
+function closePreview() { document.getElementById('previewModal').classList.remove('show'); }
+
+function refreshButtons() {
+  document.getElementById('genFullBtn').disabled = fullContractGenerated || signedContractGenerated;
+  document.getElementById('delFullBtn').disabled = !fullContractGenerated || signedContractGenerated;
+  document.getElementById('previewFullBtn').disabled = !fullContractGenerated;
+  document.getElementById('genSignedBtn').disabled = !fullContractGenerated || !allHoldersSigned() || signedContractGenerated;
+  document.getElementById('delSignedBtn').disabled = !signedContractGenerated;
+  document.getElementById('previewSignedBtn').disabled = !signedContractGenerated;
+  document.getElementById('downloadSignedBtn').disabled = !signedContractGenerated;
+  if (fullContractGenerated && !signedContractGenerated) { document.getElementById('fullContractStatus').style.display = 'block'; } 
+  else { document.getElementById('fullContractStatus').style.display = 'none'; }
+}
+
+// 子菜单逻辑
+let currentOpenSub = null;
+function closeAllSubMenus() { document.querySelectorAll('.sub-nav').forEach(sub => sub.classList.remove('show')); currentOpenSub = null; }
+function openSubMenu(subId) { closeAllSubMenus(); const subMenu = document.getElementById(subId); if (subMenu) subMenu.classList.add('show'); currentOpenSub = subId; }
+
+// 获取当前激活的菜单
+let currentActiveNav = localStorage.getItem('activeNav') || 'contract';
+
+function highlightNav(navValue) {
+  document.querySelectorAll('.nav-item').forEach(nav => {
+    const navAttr = nav.getAttribute('data-nav');
+    if (navAttr === navValue) {
+      nav.classList.remove('text-text-sub', 'font-medium'); nav.classList.add('text-primary', 'font-bold');
+      const underline = nav.querySelector('.nav-underline'); if (underline) underline.style.width = '50%';
+    } else {
+      nav.classList.remove('text-primary', 'font-bold'); nav.classList.add('text-text-sub', 'font-medium');
+      const underline = nav.querySelector('.nav-underline'); if (underline) underline.style.width = '0';
+    }
+  });
+}
+
+const navItems = document.querySelectorAll('.nav-item');
+navItems.forEach(item => {
+  item.addEventListener('click', function(e) {
+    e.stopPropagation();
+    const subId = this.getAttribute('data-sub');
+    const navValue = this.getAttribute('data-nav');
+    const pageUrl = this.getAttribute('data-page');
+    if (pageUrl && pageUrl !== '') { localStorage.setItem('activeNav', navValue); window.location.href = pageUrl; return; }
+    localStorage.setItem('activeNav', navValue); currentActiveNav = navValue; highlightNav(navValue);
+    if (subId && subId !== '') {
+      const currentSub = document.getElementById(subId);
+      if (currentSub && currentSub.classList.contains('show')) { closeAllSubMenus(); } else { openSubMenu(subId); }
+    } else { closeAllSubMenus(); }
+  });
+});
+
+document.querySelectorAll('.sub-nav-item').forEach(subItem => {
+  subItem.addEventListener('click', function(e) {
+    e.stopPropagation();
+    const pageName = this.getAttribute('data-page');
+    if (pageName) { window.location.href = pageName; }
+  });
+});
+
+document.addEventListener('click', function(e) { if (!e.target.closest('.nav-item') && !e.target.closest('.sub-nav')) closeAllSubMenus(); });
+highlightNav(currentActiveNav);
+if (currentActiveNav === 'home') closeAllSubMenus();
+
+// 时间显示
+function updateDateTime() {
+  const now = new Date(); const timeStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const timeElem = document.querySelector('.datetime'); if (timeElem) timeElem.textContent = timeStr;
+}
+updateDateTime(); setInterval(updateDateTime, 1000);
+
+// 初始化
+setupUploadArea('plotPlanUploadArea', 'plotPlanInput', 'plotPlan');
+setupUploadArea('housePlanUploadArea', 'housePlanInput', 'housePlan');
+setupOtherUpload();
+document.getElementById('genFullBtn').onclick = generateFullContract;
+document.getElementById('delFullBtn').onclick = deleteFullContract;
+document.getElementById('previewFullBtn').onclick = () => previewContract(false);
+document.getElementById('genSignedBtn').onclick = generateSignedContract;
+document.getElementById('delSignedBtn').onclick = deleteSignedContract;
+document.getElementById('previewSignedBtn').onclick = () => previewContract(true);
+document.getElementById('downloadSignedBtn').onclick = downloadContract;
+
+// 初始化UI
+displayContractInfo();
+updateUploadAreaUI();
+renderSignerTable();
+refreshButtons();
+</script>
+</body>
+</html>

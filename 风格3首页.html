@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>开发商申请系统</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          primary: '#1F75FE',
+          secondary: '#E8F3FF',
+          bannerBg: '#F0F7FF',
+          cardBg: '#ffffff',
+          textMain: '#1D2939',
+          textSub: '#667085',
+        },
+      },
+    }
+  }
+</script>
+<style type="text/tailwindcss">
+  @layer utilities {
+    .content-auto {
+      content-visibility: auto;
+    }
+   .custom-banner {
+  position: relative;
+  height: 220px;
+  border-radius: 22px;
+  overflow: hidden;
+  background-image: url("https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/0579f380d4d5489fa051ea27a03b1126.png~tplv-a9rns2rl98-image.png?lk3s=8e244e95&rcl=20260529171851AB90EFB502DCDA664717&rrcfp=dafada99&x-expires=2096270332&x-signature=cbq3rRmxu07XTkpcygWjFkZsVrQ%3D");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  margin-bottom: 24px;
+}
+    .click-item {
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .click-item:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+    /* 标题渐变文字效果 */
+    .gradient-text {
+      background: linear-gradient(135deg, #1F75FE 0%, #4A90E2 50%, #667085 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+</style>
+</head>
+<body class="bg-[#F9FAFB] font-sans">
+<!-- 顶部导航 - 高级风格 -->
+<div class="bg-white/80 backdrop-blur-sm shadow-lg border-b border-gray-100 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+    <!-- 左侧：Logo + 标题（高级渐变效果） -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 flex items-center justify-center overflow-hidden flex-shrink-0">
+        <img src="金宇标志.png" class="w-full h-full object-contain" alt="logo" onerror="this.onerror=null; this.parentElement.innerHTML='<i class=\'fa fa-building-o text-primary text-xl\'></i>'">
+      </div>
+      <div class="flex-shrink-0">
+        <h1 class="text-lg font-bold gradient-text tracking-wide">开发商申请系统</h1>
+      </div>
+    </div>
+
+    <!-- 中间：高级菜单 - 带图标和动画效果 -->
+    <div class="hidden md:flex items-center gap-2 text-sm">
+      <div class="nav-item group relative px-4 py-2 rounded-xl text-textSub hover:text-primary transition-all duration-300 click-item font-medium" data-nav="contract">
+        <i class="fa fa-file-text-o mr-2 text-primary/70 group-hover:text-primary"></i>
+        <span>附件合同</span>
+        <div class="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-0 group-hover:w-1/2 h-0.5 bg-primary transition-all duration-300 rounded-full"></div>
+      </div>
+      <div class="nav-item group relative px-4 py-2 rounded-xl text-textSub hover:text-primary transition-all duration-300 click-item font-medium" data-nav="notice">
+        <i class="fa fa-bullhorn mr-2 text-primary/70 group-hover:text-primary"></i>
+        <span>预告登记</span>
+        <div class="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-0 group-hover:w-1/2 h-0.5 bg-primary transition-all duration-300 rounded-full"></div>
+      </div>
+      <div class="nav-item group relative px-4 py-2 rounded-xl text-textSub hover:text-primary transition-all duration-300 click-item font-medium" data-nav="transfer">
+        <i class="fa fa-exchange mr-2 text-primary/70 group-hover:text-primary"></i>
+        <span>转移登记</span>
+        <div class="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-0 group-hover:w-1/2 h-0.5 bg-primary transition-all duration-300 rounded-full"></div>
+      </div>
+    </div>
+
+    <!-- 右侧：用户信息（带头像和下拉效果） -->
+    <div class="flex items-center gap-5">
+      <div class="relative click-item group">
+        <i class="fa fa-bell-o text-textSub text-xl group-hover:text-primary transition-colors"></i>
+        <div class="w-2 h-2 rounded-full bg-red-500 absolute top-0 right-0 ring-2 ring-white"></div>
+      </div>
+      <div class="flex items-center gap-3 click-item group px-2 py-1 rounded-xl hover:bg-gray-50 transition-all">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-r from-primary to-blue-400 flex items-center justify-center text-white shadow-md">
+          <i class="fa fa-user text-sm"></i>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="text-sm font-semibold text-textMain group-hover:text-primary transition-colors">张三</span>
+          <i class="fa fa-chevron-down text-xs text-textSub group-hover:text-primary transition-colors"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-6 py-6">
+  <!-- 欢迎横幅 功能入口 - 全部可点击 -->
+  <div class="rounded-2xl custom-banner p-10 mb-6 shadow-lg">
+    <div class="text-center">
+      <h2 class="text-2xl font-bold text-textMain mb-2">欢迎使用开发商申请系统</h2>
+      <p class="text-sm text-textSub/80 mb-8">高效办理 · 安全可靠 · 一站式服务</p>
+
+      <div class="flex justify-center gap-12">
+        <div class="flex flex-col items-center click-item group">
+          <div class="w-16 h-16 rounded-2xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center text-primary mb-3 group-hover:scale-110 transition-transform duration-300 group-hover:shadow-xl">
+            <i class="fa fa-pencil text-2xl"></i>
+          </div>
+          <span class="text-sm font-medium text-textMain group-hover:text-primary transition-colors">合同签署</span>
+        </div>
+        <div class="flex flex-col items-center click-item group">
+          <div class="w-16 h-16 rounded-2xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center text-primary mb-3 group-hover:scale-110 transition-transform duration-300 group-hover:shadow-xl">
+            <i class="fa fa-archive text-2xl"></i>
+          </div>
+          <span class="text-sm font-medium text-textMain group-hover:text-primary transition-colors">合同归档</span>
+        </div>
+        <div class="flex flex-col items-center click-item group">
+          <div class="w-16 h-16 rounded-2xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center text-primary mb-3 group-hover:scale-110 transition-transform duration-300 group-hover:shadow-xl">
+            <i class="fa fa-clipboard text-2xl"></i>
+          </div>
+          <span class="text-sm font-medium text-textMain group-hover:text-primary transition-colors">预告登记</span>
+        </div>
+        <div class="flex flex-col items-center click-item group">
+          <div class="w-16 h-16 rounded-2xl bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center text-primary mb-3 group-hover:scale-110 transition-transform duration-300 group-hover:shadow-xl">
+            <i class="fa fa-home text-2xl"></i>
+          </div>
+          <span class="text-sm font-medium text-textMain group-hover:text-primary transition-colors">转移登记</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据卡片 - 可点击，高级卡片设计 -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+    <div class="bg-white rounded-2xl p-5 shadow-md hover:shadow-xl transition-all duration-300 border border-gray-50 click-item group">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+          <i class="fa fa-file-text text-xl"></i>
+        </div>
+        <div class="flex-1">
+          <div class="text-xs text-textSub font-medium">今日申请量</div>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span class="text-2xl font-bold text-textMain">128</span>
+            <span class="text-xs text-textSub">件</span>
+          </div>
+          <div class="text-xs text-textSub mt-1">较昨日 <span class="text-red-500 font-semibold">↑12.5%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-5 shadow-md hover:shadow-xl transition-all duration-300 border border-gray-50 click-item group">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center text-[#059669] group-hover:scale-110 transition-transform">
+          <i class="fa fa-check text-xl"></i>
+        </div>
+        <div class="flex-1">
+          <div class="text-xs text-textSub font-medium">今日办结量</div>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span class="text-2xl font-bold text-textMain">96</span>
+            <span class="text-xs text-textSub">件</span>
+          </div>
+          <div class="text-xs text-textSub mt-1">较昨日 <span class="text-green-600 font-semibold">↑8.7%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-5 shadow-md hover:shadow-xl transition-all duration-300 border border-gray-50 click-item group">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center text-[#D97706] group-hover:scale-110 transition-transform">
+          <i class="fa fa-hourglass-half text-xl"></i>
+        </div>
+        <div class="flex-1">
+          <div class="text-xs text-textSub font-medium">待办事项</div>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span class="text-2xl font-bold text-textMain">32</span>
+            <span class="text-xs text-textSub">件</span>
+          </div>
+          <div class="text-xs text-textSub mt-1">较昨日 <span class="text-green-600 font-semibold">↓6.3%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-5 shadow-md hover:shadow-xl transition-all duration-300 border border-gray-50 click-item group">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100 flex items-center justify-center text-[#7C3AED] group-hover:scale-110 transition-transform">
+          <i class="fa fa-pie-chart text-xl"></i>
+        </div>
+        <div class="flex-1">
+          <div class="text-xs text-textSub font-medium">本月办结率</div>
+          <div class="flex items-baseline gap-1 mt-1">
+            <span class="text-2xl font-bold text-textMain">86.7</span>
+            <span class="text-xs text-textSub">%</span>
+          </div>
+          <div class="text-xs text-textSub mt-1">较上月 <span class="text-red-500 font-semibold">↑5.2%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 内容区（保持不变，保持高质量设计） -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <!-- 待办事项 -->
+    <div class="bg-white rounded-2xl p-5 shadow-md border border-gray-50">
+      <div class="flex justify-between items-center mb-4">
+        <div class="text-base font-bold text-textMain flex items-center gap-2">
+          <i class="fa fa-tasks text-primary"></i>
+          <span>待办事项</span>
+        </div>
+        <div class="text-xs text-primary click-item hover:underline font-medium" id="todoMore">更多 <i class="fa fa-arrow-right"></i></div>
+      </div>
+      <div class="space-y-3">
+        <div class="flex justify-between items-center py-2 border-b border-gray-100 click-item group">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 bg-green-50 text-green-600 text-xs rounded-lg font-medium">预告登记</span>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">锦绣华府项目（1#楼）</span>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-textSub">待受理</div>
+            <div class="text-xs text-gray-400">05-20</div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center py-2 border-b border-gray-100 click-item group">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 bg-orange-50 text-orange-600 text-xs rounded-lg font-medium">转移登记</span>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">滨江壹号项目（3#楼）</span>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-textSub">待审核</div>
+            <div class="text-xs text-gray-400">05-20</div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center py-2 border-b border-gray-100 click-item group">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 bg-blue-50 text-blue-600 text-xs rounded-lg font-medium">合同签署</span>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">中央公园项目（2#楼）</span>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-textSub">待签署</div>
+            <div class="text-xs text-gray-400">05-19</div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center py-2 border-b border-gray-100 click-item group">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 bg-purple-50 text-purple-600 text-xs rounded-lg font-medium">合同归档</span>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">阳光城项目（5#楼）</span>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-textSub">待归档</div>
+            <div class="text-xs text-gray-400">05-19</div>
+          </div>
+        </div>
+        <div class="flex justify-between items-center py-2 click-item group">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 bg-green-50 text-green-600 text-xs rounded-lg font-medium">预告登记</span>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">未来城项目（7#楼）</span>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-orange-500 font-medium">待补正</div>
+            <div class="text-xs text-gray-400">05-18</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 办件统计 图表 -->
+    <div class="bg-white rounded-2xl p-5 shadow-md border border-gray-50">
+      <div class="flex justify-between items-center mb-4">
+        <div class="text-base font-bold text-textMain flex items-center gap-2">
+          <i class="fa fa-line-chart text-primary"></i>
+          <span>办件统计</span>
+        </div>
+        <div class="text-xs text-textSub click-item hover:text-primary transition-colors">近7天 <i class="fa fa-caret-down"></i></div>
+      </div>
+      <div class="h-48">
+        <canvas id="statChart"></canvas>
+      </div>
+    </div>
+
+    <!-- 系统公告 -->
+    <div class="bg-white rounded-2xl p-5 shadow-md border border-gray-50">
+      <div class="flex justify-between items-center mb-4">
+        <div class="text-base font-bold text-textMain flex items-center gap-2">
+          <i class="fa fa-bullhorn text-primary"></i>
+          <span>系统公告</span>
+        </div>
+        <div class="text-xs text-primary click-item hover:underline font-medium" id="noticeMore">更多 <i class="fa fa-arrow-right"></i></div>
+      </div>
+      <div class="space-y-3">
+        <div class="flex justify-between items-center py-2 border-b border-gray-100 click-item group">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-circle text-[6px] text-primary"></i>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">关于系统升级维护的通知</span>
+          </div>
+          <span class="text-xs text-gray-400">05-19</span>
+        </div>
+        <div class="flex justify-between items-center py-2 border-b border-gray-100 click-item group">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-circle text-[6px] text-primary"></i>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">不动产登记业务办理流程优化说明</span>
+          </div>
+          <span class="text-xs text-gray-400">05-16</span>
+        </div>
+        <div class="flex justify-between items-center py-2 border-b border-gray-100 click-item group">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-circle text-[6px] text-primary"></i>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">关于推行电子签章的通知</span>
+          </div>
+          <span class="text-xs text-gray-400">05-12</span>
+        </div>
+        <div class="flex justify-between items-center py-2 border-b border-gray-100 click-item group">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-circle text-[6px] text-primary"></i>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">五一劳动节期间业务办理安排</span>
+          </div>
+          <span class="text-xs text-gray-400">04-28</span>
+        </div>
+        <div class="flex justify-between items-center py-2 click-item group">
+          <div class="flex items-center gap-2">
+            <i class="fa fa-circle text-[6px] text-primary"></i>
+            <span class="text-sm text-textMain group-hover:text-primary transition-colors">不动产登记常见问题解答（FAQ）</span>
+          </div>
+          <span class="text-xs text-gray-400">04-20</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快捷入口 - 高级设计 -->
+  <div class="bg-white rounded-2xl p-5 shadow-md border border-gray-50">
+    <div class="text-base font-bold text-textMain mb-4 flex items-center gap-2">
+      <i class="fa fa-rocket text-primary"></i>
+      <span>快捷入口</span>
+    </div>
+    <div class="grid grid-cols-6 gap-4">
+      <div class="flex flex-col items-center gap-2 click-item group">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-300 group-hover:shadow-md">
+          <i class="fa fa-plus text-lg"></i>
+        </div>
+        <span class="text-xs font-medium text-textSub group-hover:text-primary transition-colors">我要申请</span>
+      </div>
+      <div class="flex flex-col items-center gap-2 click-item group">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center text-green-600 group-hover:scale-110 transition-transform duration-300 group-hover:shadow-md">
+          <i class="fa fa-search text-lg"></i>
+        </div>
+        <span class="text-xs font-medium text-textSub group-hover:text-green-600 transition-colors">办件查询</span>
+      </div>
+      <div class="flex flex-col items-center gap-2 click-item group">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-300 group-hover:shadow-md">
+          <i class="fa fa-folder-open text-lg"></i>
+        </div>
+        <span class="text-xs font-medium text-textSub group-hover:text-primary transition-colors">材料清单</span>
+      </div>
+      <div class="flex flex-col items-center gap-2 click-item group">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center text-orange-600 group-hover:scale-110 transition-transform duration-300 group-hover:shadow-md">
+          <i class="fa fa-download text-lg"></i>
+        </div>
+        <span class="text-xs font-medium text-textSub group-hover:text-orange-600 transition-colors">文件下载</span>
+      </div>
+      <div class="flex flex-col items-center gap-2 click-item group">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100 flex items-center justify-center text-purple-600 group-hover:scale-110 transition-transform duration-300 group-hover:shadow-md">
+          <i class="fa fa-book text-lg"></i>
+        </div>
+        <span class="text-xs font-medium text-textSub group-hover:text-purple-600 transition-colors">政策法规</span>
+      </div>
+      <div class="flex flex-col items-center gap-2 click-item group">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center text-green-600 group-hover:scale-110 transition-transform duration-300 group-hover:shadow-md">
+          <i class="fa fa-question-circle text-lg"></i>
+        </div>
+        <span class="text-xs font-medium text-textSub group-hover:text-green-600 transition-colors">操作指南</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 1. 导航栏选中切换
+const navItems = document.querySelectorAll('.nav-item');
+navItems.forEach(item => {
+  item.addEventListener('click', function(){
+    navItems.forEach(nav=>{
+      nav.classList.remove('text-primary');
+      nav.classList.add('text-textSub');
+      // 移除下划线显示效果
+      const underline = nav.querySelector('.absolute');
+      if(underline) underline.style.width = '0';
+    })
+    this.classList.remove('text-textSub');
+    this.classList.add('text-primary');
+    const underline = this.querySelector('.absolute');
+    if(underline) underline.style.width = '50%';
+    alert(`已切换至：${this.innerText.trim()}`);
+  })
+})
+
+// 2. 初始化图表
+const chartCtx = document.getElementById('statChart').getContext('2d');
+new Chart(chartCtx, {
+  type: 'line',
+  data: {
+    labels: ['05-14','05-15','05-16','05-17','05-18','05-19','05-20'],
+    datasets: [
+      {
+        label:'申请量',
+        data:[85,110,115,120,75,90,125],
+        borderColor:'#1F75FE',
+        backgroundColor:'rgba(31, 117, 254, 0.1)',
+        tension:0.3,
+        fill:true
+      },
+      {
+        label:'办结量',
+        data:[65,70,68,67,60,65,85],
+        borderColor:'#059669',
+        backgroundColor:'transparent',
+        tension:0.3
+      }
+    ]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'top'}
+    }
+  }
+})
+
+// 3. 更多按钮点击
+document.getElementById('todoMore').addEventListener('click',()=>{
+  alert('查看全部待办事项');
+})
+document.getElementById('noticeMore').addEventListener('click',()=>{
+  alert('查看全部系统公告');
+})
+
+// 4. 通用点击提示
+const clickElements = document.querySelectorAll('.click-item');
+clickElements.forEach(el=>{
+  el.addEventListener('click',function(e){
+    if(this.classList.contains('nav-item') || this.id === 'todoMore' || this.id === 'noticeMore') return;
+    const text = this.querySelector('span')?.innerText || this.innerText || '功能模块';
+    alert(`点击了：${text.trim()}`);
+  })
+})
+</script>
+</body>
+</html>

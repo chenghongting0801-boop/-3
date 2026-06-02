@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>附件查询 | 开发商申请系统</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#1a56a8',
+        'primary-deep': '#0f3b73',
+        'primary-light': '#2d72c4',
+        accent: '#c8993e',
+        'accent-light': '#e2bf72',
+        teal: '#1a7a7a',
+        violet: '#6c5ce7',
+        rose: '#e17055',
+        surface: '#f0f3fa',
+        'card-bg': '#ffffff',
+        'text-main': '#1f2a3e',
+        'text-sub': '#4a5a72',
+        'text-muted': '#7c8ba0',
+        'border-soft': '#e4eaf2',
+        'blue-soft': '#eef4fc',
+        'gold-soft': '#faf6ed',
+        'teal-soft': '#edf7f7',
+        'orange-soft': '#fdf4e8',
+        'violet-soft': '#f0edff',
+        'rose-soft': '#fff0eb',
+      },
+      fontFamily: {
+        sans: ['"Source Han Sans SC"', '"Noto Sans SC"', '"Microsoft YaHei"', '"PingFang SC"', 'system-ui', 'sans-serif'],
+      },
+      boxShadow: {
+        'card': '0 2px 12px rgba(20, 50, 90, 0.06), 0 0 0 1px rgba(20, 50, 90, 0.03)',
+        'card-hover': '0 10px 30px rgba(20, 50, 90, 0.1), 0 0 0 1px rgba(20, 50, 90, 0.04)',
+        'navbar': '0 2px 16px rgba(15, 40, 80, 0.08)',
+        'banner': '0 8px 32px rgba(15, 59, 115, 0.2)',
+        'glow-blue': '0 4px 20px rgba(26, 86, 168, 0.18)',
+        'glow-violet': '0 4px 20px rgba(108, 92, 231, 0.18)',
+        'glow-teal': '0 4px 20px rgba(26, 122, 122, 0.18)',
+        'glow-gold': '0 4px 20px rgba(200, 153, 62, 0.18)',
+        'glow-rose': '0 4px 20px rgba(225, 112, 85, 0.18)',
+      },
+    },
+  },
+}
+</script>
+<style>
+@layer utilities {
+  .content-auto { content-visibility: auto; }
+
+  .click-item {
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .click-item:hover {
+    opacity: 0.95;
+    transform: translateY(-2px);
+  }
+
+  /* 顶部装饰线 - 彩虹流动 */
+  .top-accent {
+    height: 3px;
+    background: linear-gradient(90deg, #6c5ce7, #1a56a8, #1a7a7a, #c8993e, #e17055, #6c5ce7);
+    background-size: 200% 100%;
+    animation: shimmer 5s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  /* 装饰圆圈动画 */
+  @keyframes float1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(12px, -18px) scale(1.04); }
+    66% { transform: translate(-8px, 8px) scale(0.96); }
+  }
+  @keyframes float2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(-16px, 12px) scale(1.06); }
+    66% { transform: translate(10px, -14px) scale(0.94); }
+  }
+  @keyframes float3 {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    50% { transform: translate(8px, -8px) rotate(180deg); }
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 0.25; transform: scale(1.12); }
+  }
+  @keyframes spin-slow {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  .deco-circle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .deco-float1 { animation: float1 8s ease-in-out infinite; }
+  .deco-float2 { animation: float2 10s ease-in-out infinite; }
+  .deco-float3 { animation: float3 12s ease-in-out infinite; }
+  .deco-pulse { animation: pulse-soft 5s ease-in-out infinite; }
+  .deco-spin { animation: spin-slow 40s linear infinite; }
+
+  /* 卡片顶部色条 */
+  .card-accent-blue::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #1a56a8, #2d72c4, #6c5ce7);
+    border-radius: 12px 12px 0 0;
+  }
+
+  /* 滚动条 */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: #cdd5e2; border-radius: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  /* 子菜单样式 */
+  .sub-nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border-bottom: 1px solid #e4eaf2;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    z-index: 100;
+    display: none;
+  }
+  .sub-nav.show { display: block; }
+  .sub-nav-inner {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 14px 32px;
+    display: flex;
+    justify-content: center;
+    gap: 48px;
+    background: linear-gradient(180deg, #f8fafd 0%, #ffffff 100%);
+    transform: translateX(55px);
+  }
+  .sub-nav-item {
+    padding: 8px 24px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #2c3e50;
+    background: #eef2f8;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .sub-nav-item:hover {
+    background: linear-gradient(135deg, #1a56a8, #2d72c4);
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(26,86,168,0.3);
+  }
+  .sub-nav-item i { margin-right: 8px; }
+  .sub-nav-item.active {
+    background: linear-gradient(135deg, #1a56a8, #2d72c4);
+    color: white;
+  }
+
+  /* 表格样式 */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .data-table th {
+    text-align: left;
+    padding: 14px 16px;
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+    font-size: 13px;
+    border-bottom: 1px solid #eef2f8;
+  }
+  .data-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f0f4fa;
+    color: #334155;
+    font-size: 13px;
+  }
+  .data-table tr:hover {
+    background: linear-gradient(90deg, #fafdff, #f0f4ff);
+  }
+
+  /* 非许可项目特殊行样式 */
+  .forbidden-row {
+    background: linear-gradient(90deg, #fff8e1, #fff3d0) !important;
+  }
+  .forbidden-row td {
+    background: transparent !important;
+  }
+  .forbidden-row:hover td {
+    background: #fff3c4 !important;
+  }
+
+  .btn-apply {
+    background: linear-gradient(135deg, #16a36a, #0f8a5a);
+    color: white;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 120px;
+  }
+  .btn-apply:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(22, 163, 106, 0.3);
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 500;
+    min-width: 120px;
+    text-align: center;
+  }
+  .status-badge.forbidden {
+    background: linear-gradient(135deg, #fff3e0, #ffe8cc);
+    color: #e67e22;
+    border: 1px solid #ffe0b2;
+    cursor: default;
+  }
+  .status-badge.applied {
+    background: linear-gradient(135deg, #e6f7ec, #c8e6c9);
+    color: #16a36a;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .status-badge.applied:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(22, 163, 106, 0.2);
+  }
+
+  /* 弹窗样式 */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show {
+    display: flex;
+  }
+  .modal {
+    background: white;
+    border-radius: 20px;
+    width: 560px;
+    max-width: 90vw;
+    max-height: 85vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+  }
+  .modal-header {
+    padding: 18px 24px;
+    background: linear-gradient(135deg, #f5f7fa, #eef2f8);
+    border-bottom: 1px solid #eef2f8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1a3a60;
+  }
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: #999;
+    border-radius: 8px;
+  }
+  .modal-close:hover {
+    background: #eef2f8;
+  }
+  .modal-body {
+    padding: 24px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 24px;
+  }
+  .detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .detail-item.full-width {
+    grid-column: 1 / -1;
+  }
+  .detail-label {
+    font-size: 12px;
+    color: #8ca3bb;
+  }
+  .detail-value {
+    font-size: 14px;
+    color: #2c3e50;
+    font-weight: 500;
+  }
+  .download-btn {
+    background: linear-gradient(135deg, #27ae60, #1e8449);
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: all 0.2s;
+  }
+  .download-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+  }
+
+  /* 输入框焦点样式 */
+  .input-custom:focus {
+    border-color: #1a56a8;
+    box-shadow: 0 0 0 3px rgba(26, 86, 168, 0.1);
+  }
+}
+</style>
+</head>
+
+<body class="bg-surface font-sans text-text-main antialiased h-screen overflow-hidden relative">
+
+<!-- ===== 动态泡泡装饰 ===== -->
+<div class="deco-circle deco-float1 w-[280px] h-[280px] top-[5%] right-[2%] bg-gradient-to-br from-blue-200/25 to-violet-200/15" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-float2 w-[180px] h-[180px] top-[55%] left-[1%] bg-gradient-to-br from-teal-200/20 to-emerald-200/10" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-float3 w-[140px] h-[140px] top-[75%] right-[10%] bg-gradient-to-br from-amber-200/18 to-rose-200/10" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-pulse w-[70px] h-[70px] top-[20%] left-[25%] bg-gradient-to-br from-violet-300/15 to-blue-300/8" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-float2 w-[100px] h-[100px] top-[40%] right-[30%] bg-gradient-to-br from-rose-200/12 to-pink-200/8" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-float1 w-[50px] h-[50px] top-[80%] left-[20%] bg-gradient-to-br from-accent/10 to-gold-200/8" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-pulse w-[40px] h-[40px] top-[15%] right-[45%] bg-gradient-to-br from-primary/10 to-violet/8" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-float3 w-[60px] h-[60px] top-[70%] left-[45%] bg-gradient-to-br from-teal/8 to-emerald/6" style="position:fixed; z-index:0;"></div>
+<!-- 旋转装饰环 -->
+<div class="deco-circle deco-spin w-[200px] h-[200px] top-[85%] right-[5%] border-2 border-dashed border-primary/8" style="position:fixed; z-index:0;"></div>
+<div class="deco-circle deco-spin w-[120px] h-[120px] top-[10%] left-[15%] border-2 border-dotted border-accent/8" style="position:fixed; z-index:0; animation-duration: 25s;"></div>
+
+<!-- 背景装饰渐变层 -->
+<div class="absolute inset-0 pointer-events-none">
+  <div class="absolute top-20 left-10 w-64 h-64 rounded-full bg-blue-soft opacity-30 blur-3xl"></div>
+  <div class="absolute bottom-20 right-10 w-80 h-80 rounded-full bg-gold-soft opacity-25 blur-3xl"></div>
+  <div class="absolute top-1/2 left-1/2 w-96 h-96 rounded-full bg-teal-soft opacity-20 blur-3xl -translate-x-1/2"></div>
+  <div class="absolute top-40 right-32 w-40 h-40 rounded-full bg-violet-soft opacity-20 blur-3xl"></div>
+  <div class="absolute bottom-32 left-24 w-56 h-56 rounded-full bg-rose-soft opacity-15 blur-3xl"></div>
+</div>
+
+<!-- 顶部装饰线 -->
+<div class="top-accent relative z-10"></div>
+
+<!-- 顶部导航 -->
+<header class="bg-white/90 backdrop-blur-sm shadow-navbar relative z-50">
+  <div class="max-w-[1600px] mx-auto px-8 h-[60px] flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-deep to-primary-light flex items-center justify-center text-white text-lg shadow-sm">
+        🏛️
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-text-main tracking-wide leading-tight">开发商申请系统</h1>
+        <span class="text-[10px] text-text-muted tracking-wider font-medium">REAL ESTATE REGISTRATION SERVICE</span>
+      </div>
+    </div>
+
+    <nav class="flex items-center gap-2">
+      <!-- 首页 - 跳转到首页-高级风.html -->
+      <div class="nav-item click-item relative px-5 py-2 text-text-sub font-medium text-[14px] tracking-wide" data-sub="" data-nav="home" data-page="首页-高级风.html">
+        首页
+        <div class="nav-underline absolute bottom-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-primary to-accent" style="width:0"></div>
+      </div>
+      <!-- 附件合同 - 有子菜单，不直接跳转 -->
+      <div class="nav-item click-item relative px-5 py-2 text-primary font-bold text-[14px] tracking-wide" data-sub="contract-sub" data-nav="contract">
+        附件合同
+        <div class="nav-underline absolute bottom-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-primary to-accent" style="width:50%"></div>
+      </div>
+      <!-- 预告登记 -->
+      <div class="nav-item click-item relative px-5 py-2 text-text-sub font-medium text-[14px] tracking-wide" data-sub="notice-sub" data-nav="notice">
+        预告登记
+        <div class="nav-underline absolute bottom-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-primary to-accent" style="width:0"></div>
+      </div>
+      <!-- 转移登记 -->
+      <div class="nav-item click-item relative px-5 py-2 text-text-sub font-medium text-[14px] tracking-wide" data-sub="transfer-sub" data-nav="transfer">
+        转移登记
+        <div class="nav-underline absolute bottom-0 left-1/2 -translate-x-1/2 h-[2.5px] rounded-full bg-gradient-to-r from-primary to-accent" style="width:0"></div>
+      </div>
+    </nav>
+
+    <div class="flex items-center gap-4">
+      <div class="click-item flex items-center gap-2 text-text-sub text-[13px] font-medium">
+        <span class="text-lg">🔔</span>
+        <span class="hidden sm:inline">消息</span>
+      </div>
+      <div class="flex items-center gap-2 pl-3 border-l border-border-soft">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-accent-light flex items-center justify-center text-white text-xs font-bold shadow-sm">张</div>
+        <span class="text-[13px] text-text-main font-semibold">张三</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 子菜单区域 -->
+  <div id="contract-sub" class="sub-nav">
+    <div class="sub-nav-inner">
+      <!-- 附件查询 - 当前页面，高亮显示 -->
+      <div class="sub-nav-item active" data-page="附件查询.html"><i>🔍</i> 附件查询</div>
+      <!-- 附件签署 - 跳转到附件签署.html -->
+      <div class="sub-nav-item" data-page="附件签署.html"><i>✍️</i> 附件签署</div>
+    </div>
+  </div>
+  <div id="notice-sub" class="sub-nav">
+    <div class="sub-nav-inner">
+      <div class="sub-nav-item" data-page="预告登记查询.html"><i>📋</i> 预告登记查询</div>
+      <div class="sub-nav-item" data-page="预告登记申请.html"><i>📝</i> 预告登记申请</div>
+    </div>
+  </div>
+  <div id="transfer-sub" class="sub-nav">
+    <div class="sub-nav-inner">
+      <div class="sub-nav-item" data-page="转移登记查询.html"><i>🔄</i> 转移登记查询</div>
+      <div class="sub-nav-item" data-page="转移登记申请.html"><i>📑</i> 转移登记申请</div>
+    </div>
+  </div>
+</header>
+
+<!-- 主体 -->
+<main class="h-[calc(100vh-63px)] overflow-y-auto px-8 py-6 relative z-10">
+  <div class="max-w-[1600px] mx-auto">
+
+    <!-- 页面标题 -->
+    <div class="mb-5">
+      <h2 class="text-2xl font-bold text-text-main flex items-center gap-3">
+        <span class="w-1 h-7 rounded-full bg-gradient-to-b from-primary to-violet"></span>
+        附件查询
+      </h2>
+      <p class="text-[13px] text-text-muted mt-2 ml-4">通过商品房合同号查询合同信息，并发起附件签署业务</p>
+    </div>
+
+    <!-- 查询卡片 -->
+    <div class="bg-gradient-to-br from-white via-blue-soft/30 to-white rounded-2xl shadow-card p-6 mb-8 relative overflow-hidden">
+      <div class="deco-circle deco-float1 w-[120px] h-[120px] -top-[30px] -right-[20px] bg-gradient-to-br from-blue-400/8 to-violet-400/6 rounded-full"></div>
+      <div class="deco-circle deco-float2 w-[60px] h-[60px] bottom-[10px] left-[20px] bg-gradient-to-br from-accent/5 to-orange-400/4 rounded-full"></div>
+      <div class="deco-circle deco-pulse w-[40px] h-[40px] top-[20px] left-[30%] bg-gradient-to-br from-primary/5 to-teal/3"></div>
+      <div class="relative z-10">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-5 items-end">
+          <div>
+            <label class="block text-[13px] font-semibold text-text-sub mb-2">许可证号 <span class="text-text-muted font-normal">（可空）</span></label>
+            <input type="text" id="licenseNo" placeholder="请输入许可证主号" class="w-full px-4 py-2.5 border border-border-soft rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-blue-soft bg-white/80 input-custom transition-all">
+          </div>
+          <div>
+            <label class="block text-[13px] font-semibold text-text-sub mb-2">商品房合同号 <span class="text-rose-500">*</span></label>
+            <input type="text" id="contractNo" placeholder="请输入商品房合同号（精确查询）" class="w-full px-4 py-2.5 border border-border-soft rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-blue-soft bg-white/80 input-custom transition-all">
+          </div>
+          <div>
+            <label class="block text-[13px] font-semibold text-text-sub mb-2">买受人 <span class="text-text-muted font-normal">（可空）</span></label>
+            <input type="text" id="buyerName" placeholder="请输入买受人姓名" class="w-full px-4 py-2.5 border border-border-soft rounded-xl focus:outline-none focus:border-primary focus:ring-2 focus:ring-blue-soft bg-white/80 input-custom transition-all">
+          </div>
+          <div>
+            <button id="searchBtn" class="w-full bg-gradient-to-r from-primary to-primary-light hover:from-primary-deep hover:to-primary text-white font-semibold py-2.5 px-6 rounded-xl transition-all duration-200 shadow-md flex items-center justify-center gap-2">
+              🔍 查询合同
+            </button>
+          </div>
+        </div>
+        <div class="text-[11px] text-text-muted mt-4 pl-1 flex items-center gap-4">
+          <span class="inline-flex items-center gap-1"><span class="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span> 支持精确合同号查询</span>
+          <span class="inline-flex items-center gap-1"><span class="inline-block w-1.5 h-1.5 rounded-full bg-accent"></span> 非许可项目无法查看详情</span>
+          <span class="inline-flex items-center gap-1"><span class="inline-block w-1.5 h-1.5 rounded-full bg-teal"></span> 已签合同支持在线申请</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 结果卡片 -->
+    <div class="bg-gradient-to-br from-white via-teal-soft/30 to-white rounded-2xl shadow-card overflow-hidden relative">
+      <div class="deco-circle deco-float2 w-[100px] h-[100px] -top-[25px] -right-[25px] bg-gradient-to-br from-teal-400/8 to-emerald-400/6 rounded-full"></div>
+      <div class="deco-circle deco-float3 w-[50px] h-[50px] bottom-[15px] left-[10px] bg-gradient-to-br from-primary/5 to-violet/4 rounded-full"></div>
+      <div class="deco-circle deco-pulse w-[35px] h-[35px] top-[30px] right-[15%] bg-gradient-to-br from-rose/5 to-accent/4"></div>
+      <div class="deco-circle deco-float1 w-[70px] h-[70px] -bottom-[20px] right-[40%] bg-gradient-to-br from-gold-soft/40 to-orange-soft/30"></div>
+      <div class="relative z-10">
+        <div class="flex justify-between items-center px-6 pt-5 pb-3 border-b border-border-soft">
+          <h3 class="text-[16px] font-bold text-text-main flex items-center gap-2">
+            <span class="w-[3px] h-4 rounded bg-gradient-to-b from-teal to-emerald-500 inline-block"></span>
+            合同信息列表
+          </h3>
+          <span id="resultCount" class="text-[12px] text-text-muted bg-gradient-to-r from-blue-soft to-violet-soft px-3 py-1 rounded-full">共 0 条记录</span>
+        </div>
+        <div class="overflow-x-auto" style="min-height: 300px;">
+          <table class="data-table min-w-[1000px] w-full">
+            <thead>
+              <tr>
+                <th>项目名称</th>
+                <th>商品房合同号</th>
+                <th>签约时间</th>
+                <th>买受人</th>
+                <th>许可证主号</th>
+                <th>区域</th>
+                <th>房屋地址</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr class="empty-row"><td colspan="8" class="text-center py-16 text-text-muted">📋 请输入商品房合同号后点击查询</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="border-t border-border-soft px-6 py-2 flex justify-between items-center bg-gradient-to-r from-white via-blue-soft/20 to-white text-[11px] text-text-muted">
+          <span class="flex items-center gap-1">🏠 已签合同支持在线申请附件签署</span>
+          <span class="flex items-center gap-1">📄 电子合同实时存证</span>
+          <span class="flex items-center gap-1">🔒 区块链存证 · 法律效力</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="text-center mt-5 pb-2">
+      <span class="text-[11px] text-text-muted/60">开发商申请系统 v2.0 © 2026 天津金宇信息技术有限公司</span>
+    </div>
+
+  </div>
+</main>
+
+<!-- 详情弹窗 -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">合同详情</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// 页面跳转函数
+function goToPage(pageName) {
+  if (pageName) {
+    window.location.href = pageName;
+  }
+}
+
+// 许可项目列表
+const allowedProjects = [
+  { area: "河西区", projectName: "锦绣华庭" },
+  { area: "河西区", projectName: "翡翠城" },
+  { area: "南开区", projectName: "云顶花园" },
+  { area: "和平区", projectName: "和平里" }
+];
+
+// 禁止查询的合同号
+const FORBIDDEN_CONTRACT_NOS = ["HT0001001", "ABC0001XYZ", "HT9999001"];
+
+function isForbiddenContract(contractNo) {
+  return FORBIDDEN_CONTRACT_NOS.includes(contractNo);
+}
+
+function isProjectAllowed(area, projectName) {
+  return allowedProjects.some(p => p.area === area && p.projectName === projectName);
+}
+
+// 合同数据库
+let contractsDB = [
+  { id: 1, projectName: "锦绣华庭", contractNo: "HT2026003", signDate: "2026-05-20", buyer: "张明", licenseNo: "2025-0012", area: "河西区", address: "河西区友谊路88号锦绣华庭3-101", hasAttachmentApply: false },
+  { id: 2, projectName: "翡翠城", contractNo: "HT2026005", signDate: "2026-05-18", buyer: "李芳", licenseNo: "2025-0015", area: "河西区", address: "河西区太湖路12号翡翠城5-202", hasAttachmentApply: false },
+  { id: 3, projectName: "云顶花园", contractNo: "HT2026007", signDate: "2026-05-15", buyer: "王强", licenseNo: "2025-0021", area: "南开区", address: "南开区红旗南路88号云顶花园2-1503", hasAttachmentApply: false },
+  { id: 4, projectName: "滨海湾花园", contractNo: "HT2026009", signDate: "2026-05-22", buyer: "陈丽", licenseNo: "2025-0032", area: "滨海新区", address: "滨海新区开发区三大街滨海湾花园6-802", hasAttachmentApply: false },
+  { id: 5, projectName: "和平里", contractNo: "HT2026012", signDate: "2026-05-21", buyer: "赵磊", licenseNo: "2025-0008", area: "和平区", address: "和平区南京路78号和平里8-201", hasAttachmentApply: true },
+  { id: 6, projectName: "阳光小镇", contractNo: "HT2026015", signDate: "2026-05-19", buyer: "孙梅", licenseNo: "2025-0045", area: "东丽区", address: "东丽区津塘公路阳光小镇12-304", hasAttachmentApply: false }
+];
+
+let currentContract = null;
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>]/g, function(m) {
+    if (m === '&') return '&amp;';
+    if (m === '<') return '&lt;';
+    if (m === '>') return '&gt;';
+    return m;
+  });
+}
+
+function openContractDetail(contract) {
+  currentContract = contract;
+  const modal = document.getElementById('detailModal');
+  document.getElementById('modalTitle').innerText = '合同详情（已签署）';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-item"><div class="detail-label">项目名称</div><div class="detail-value">${escapeHtml(contract.projectName)}</div></div>
+      <div class="detail-item"><div class="detail-label">商品房合同号</div><div class="detail-value">${escapeHtml(contract.contractNo)}</div></div>
+      <div class="detail-item"><div class="detail-label">签约时间</div><div class="detail-value">${escapeHtml(contract.signDate)}</div></div>
+      <div class="detail-item"><div class="detail-label">买受人</div><div class="detail-value">${escapeHtml(contract.buyer)}</div></div>
+      <div class="detail-item"><div class="detail-label">许可证主号</div><div class="detail-value">${escapeHtml(contract.licenseNo)}</div></div>
+      <div class="detail-item"><div class="detail-label">区域</div><div class="detail-value">${escapeHtml(contract.area)}</div></div>
+      <div class="detail-item full-width"><div class="detail-label">房屋地址</div><div class="detail-value">${escapeHtml(contract.address)}</div></div>
+      <div class="detail-item full-width"><div class="detail-label">合同状态</div><div class="detail-value"><span style="color:#16a36a; font-weight:500;">✓ 已申请附件签署（含电子签章）</span></div></div>
+    </div>
+    <div style="text-align: center;">
+      <button class="download-btn" onclick="downloadContract()">📎 下载完整版合同（含签字盖章）</button>
+    </div>
+  `;
+  modal.classList.add('show');
+}
+
+function downloadContract() {
+  if (!currentContract) return;
+  const content = `商品房买卖合同（完整版·已签章）
+========================================
+合同编号：${currentContract.contractNo}
+项目名称：${currentContract.projectName}
+买受人：${currentContract.buyer}
+签约日期：${currentContract.signDate}
+房屋地址：${currentContract.address}
+----------------------------------------
+【电子签章】 开发商：不动产登记中心（已盖章）
+【电子签章】 买受人：${currentContract.buyer}（已签字）
+----------------------------------------
+本合同已通过区块链存证，具有完整法律效力。
+下载时间：${new Date().toLocaleString()}`;
+  const blob = new Blob([content], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${currentContract.contractNo}_商品房买卖合同_已签章.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function closeModal() {
+  document.getElementById('detailModal').classList.remove('show');
+  currentContract = null;
+}
+
+function renderTable(contracts) {
+  const tbody = document.getElementById('tableBody');
+  const countSpan = document.getElementById('resultCount');
+  countSpan.innerText = `共 ${contracts.length} 条记录`;
+
+  if (contracts.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-16 text-text-muted">📋 未查询到符合条件的合同信息，请检查合同号是否正确</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = contracts.map(contract => {
+    const allowed = isProjectAllowed(contract.area, contract.projectName);
+    let operationHtml = '';
+
+    if (!allowed) {
+      operationHtml = '<span class="status-badge forbidden">⛔ 非许可项目不可申请</span>';
+    } else if (allowed && !contract.hasAttachmentApply) {
+      // 构建跳转参数，传递合同完整信息到附件签署页面
+      const params = new URLSearchParams({
+        contractNo: contract.contractNo,
+        projectName: contract.projectName,
+        area: contract.area,
+        address: contract.address,
+        buyer: contract.buyer,
+        signDate: contract.signDate,
+        licenseNo: contract.licenseNo
+      }).toString();
+      operationHtml = `<button class="btn-apply" data-params="${params}">📝 申请附件签署</button>`;
+    } else if (allowed && contract.hasAttachmentApply) {
+      operationHtml = `<span class="status-badge applied" data-contract-id="${contract.id}">✓ 已申请附件签署</span>`;
+    }
+
+    return `
+      <tr>
+        <td>${escapeHtml(contract.projectName)}</td>
+        <td>${escapeHtml(contract.contractNo)}</td>
+        <td>${escapeHtml(contract.signDate)}</td>
+        <td>${escapeHtml(contract.buyer)}</td>
+        <td>${escapeHtml(contract.licenseNo)}</td>
+        <td>${escapeHtml(contract.area)}</td>
+        <td>${escapeHtml(contract.address)}</td>
+        <td>${operationHtml}</td>
+      </tr>
+    `;
+  }).join('');
+
+  // 绑定申请按钮事件 - 跳转到附件签署页面并传递参数
+  document.querySelectorAll('.btn-apply').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const params = btn.getAttribute('data-params');
+      window.location.href = `附件签署.html?${params}`;
+    });
+  });
+
+  // 绑定已申请标签事件
+  document.querySelectorAll('.status-badge.applied').forEach(badge => {
+    badge.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = parseInt(badge.dataset.contractId);
+      const contract = contractsDB.find(c => c.id === id);
+      if (contract) openContractDetail(contract);
+    });
+  });
+}
+
+function renderForbiddenResult(contractNo) {
+  document.getElementById('tableBody').innerHTML = `
+    <tr class="forbidden-row">
+      <td colspan="8" class="text-center py-16">
+        <div class="text-5xl mb-3">⚠️</div>
+        <div class="text-lg font-semibold text-orange-600 mb-2">非许可项目不可查询</div>
+        <div class="text-sm text-orange-500">合同号 “${escapeHtml(contractNo)}” 未获得相关许可，无法查看合同详情。</div>
+        <div class="text-xs text-orange-400 mt-3">请联系相关部门核实项目许可状态</div>
+      </td>
+    </tr>
+  `;
+  document.getElementById('resultCount').innerText = '⚠️ 非许可项目';
+}
+
+function renderNotFoundResult(contractNo) {
+  document.getElementById('tableBody').innerHTML = `
+    <tr><td colspan="8" class="text-center py-16">
+      <div class="text-5xl mb-3">📄</div>
+      <div class="text-base text-text-muted">未找到合同信息</div>
+      <div class="text-sm text-text-muted mt-1">未找到合同号为 "${escapeHtml(contractNo)}" 的合同信息，请检查合同号是否正确</div>
+    </td></tr>
+  `;
+  document.getElementById('resultCount').innerText = '共 0 条记录';
+}
+
+function performSearch() {
+  const licenseNo = document.getElementById('licenseNo').value.trim();
+  const contractNo = document.getElementById('contractNo').value.trim();
+  const buyerName = document.getElementById('buyerName').value.trim();
+
+  if (!contractNo) {
+    renderTable([]);
+    return;
+  }
+
+  if (isForbiddenContract(contractNo)) {
+    renderForbiddenResult(contractNo);
+    return;
+  }
+
+  let filtered = contractsDB.filter(c => c.contractNo === contractNo);
+  if (licenseNo) filtered = filtered.filter(c => c.licenseNo === licenseNo);
+  if (buyerName) filtered = filtered.filter(c => c.buyer.includes(buyerName));
+
+  if (filtered.length === 0) {
+    renderNotFoundResult(contractNo);
+  } else {
+    renderTable(filtered);
+  }
+}
+
+// 获取当前激活的菜单
+let currentActiveNav = localStorage.getItem('activeNav') || 'contract';
+
+function highlightNav(navValue) {
+  document.querySelectorAll('.nav-item').forEach(nav => {
+    const navAttr = nav.getAttribute('data-nav');
+    if (navAttr === navValue) {
+      nav.classList.remove('text-text-sub', 'font-medium');
+      nav.classList.add('text-primary', 'font-bold');
+      const underline = nav.querySelector('.nav-underline');
+      if (underline) underline.style.width = '50%';
+    } else {
+      nav.classList.remove('text-primary', 'font-bold');
+      nav.classList.add('text-text-sub', 'font-medium');
+      const underline = nav.querySelector('.nav-underline');
+      if (underline) underline.style.width = '0';
+    }
+  });
+}
+
+function closeAllSubMenus() {
+  document.querySelectorAll('.sub-nav').forEach(sub => { sub.classList.remove('show'); });
+}
+
+function openSubMenu(subId) {
+  closeAllSubMenus();
+  const subMenu = document.getElementById(subId);
+  if (subMenu) { subMenu.classList.add('show'); }
+}
+
+const navItems = document.querySelectorAll('.nav-item');
+navItems.forEach(item => {
+  item.addEventListener('click', function(e) {
+    e.stopPropagation();
+    const subId = this.getAttribute('data-sub');
+    const navValue = this.getAttribute('data-nav');
+    const pageUrl = this.getAttribute('data-page');
+    
+    // 如果有直接跳转的页面URL（如首页），则直接跳转
+    if (pageUrl && pageUrl !== '') {
+      localStorage.setItem('activeNav', navValue);
+      window.location.href = pageUrl;
+      return;
+    }
+    
+    // 保存当前激活的菜单
+    localStorage.setItem('activeNav', navValue);
+    currentActiveNav = navValue;
+    highlightNav(navValue);
+    
+    // 处理子菜单
+    if (subId && subId !== '') {
+      const currentSub = document.getElementById(subId);
+      if (currentSub && currentSub.classList.contains('show')) { 
+        closeAllSubMenus(); 
+      } else { 
+        openSubMenu(subId); 
+      }
+    } else {
+      closeAllSubMenus();
+    }
+  });
+});
+
+// 子菜单项点击事件 - 跳转到对应页面
+document.querySelectorAll('.sub-nav-item').forEach(subItem => {
+  subItem.addEventListener('click', function(e) {
+    e.stopPropagation();
+    const pageName = this.getAttribute('data-page');
+    if (pageName) {
+      window.location.href = pageName;
+    } else {
+      alert(`跳转至：${this.innerText.trim()}页面`);
+    }
+  });
+});
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.nav-item') && !e.target.closest('.sub-nav')) { closeAllSubMenus(); }
+});
+
+// 初始化高亮当前激活的菜单
+highlightNav(currentActiveNav);
+if (currentActiveNav === 'home') { closeAllSubMenus(); }
+
+// 初始化
+document.getElementById('searchBtn').addEventListener('click', performSearch);
+['licenseNo', 'contractNo', 'buyerName'].forEach(id => {
+  document.getElementById(id).addEventListener('keypress', (e) => { if (e.key === 'Enter') performSearch(); });
+});
+
+window.goToPage = goToPage;
+window.closeModal = closeModal;
+window.downloadContract = downloadContract;
+</script>
+</body>
+</html>
